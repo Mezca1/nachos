@@ -1,0 +1,1 @@
+python3 pdf_to_md.py os.pdf -o lab1.md --start-page 106 --end-page 123
