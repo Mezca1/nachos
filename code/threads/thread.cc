@@ -40,7 +40,7 @@ Thread::Thread(char* threadName)
     status = JUST_CREATED;
 #ifdef USER_PROGRAM
     space = NULL;
-    processId = -1;
+    processId = -1; // 初始化时 PID 为 -1，表示尚未绑定用户进程
 #endif
 }
 

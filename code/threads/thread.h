@@ -128,7 +128,7 @@ class Thread {
     void RestoreUserState();		// restore user-level register state
 
     AddrSpace *space;			// User code this thread is running.
-    int processId;			// pid of the bound user process
+    int processId;			// pid of the bound user process // 与该内核线程绑定的用户进程 ID
 #endif
 };
 

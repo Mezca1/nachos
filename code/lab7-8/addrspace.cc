@@ -102,23 +102,23 @@ AddrSpace::AddrSpace(OpenFile *executable, int processId)
 
     for (i = 0; i < numPages; i++) {
 	pageTable[i].virtualPage = i;	// for now, virtual page # = phys page #
-	pageTable[i].physicalPage = frameMap->Find();
+	pageTable[i].physicalPage = frameMap->Find(); // 从全局 frameMap 中寻找一个空闲物理帧
 	if (pageTable[i].physicalPage == -1) {
 	    break;
 	}
-	pageTable[i].valid = TRUE;
+	pageTable[i].valid = TRUE; // 该页表项设置为有效
 	pageTable[i].use = FALSE;
 	pageTable[i].dirty = FALSE;
 	pageTable[i].readOnly = FALSE;  // if the code segment was entirely on 
 					// a separate page, we could set its 
 					// pages to be read-only
-	bzero(&(machine->mainMemory[pageTable[i].physicalPage * PageSize]),
+	bzero(&(machine->mainMemory[pageTable[i].physicalPage * PageSize]), // 将分配到的物理页先在内存中清零
 	      PageSize);
 	allocatedPages++;
     }
     if (allocatedPages != (int) numPages) {
 	for (i = 0; i < (unsigned int) allocatedPages; i++) {
-	    frameMap->Clear(pageTable[i].physicalPage);
+	    frameMap->Clear(pageTable[i].physicalPage); // 释放当前虚页占用的物理帧，使其在 frameMap 中重新可用
 	}
 	processTableLock->Release();
 	delete [] pageTable;
@@ -145,7 +145,7 @@ AddrSpace::AddrSpace(OpenFile *executable, int processId)
 	    return;
 	}
     }
-    valid = TRUE;
+    valid = TRUE; // 设置有效标志位表示装载成功
 }
 
 //----------------------------------------------------------------------
@@ -159,7 +159,7 @@ AddrSpace::~AddrSpace()
        processTableLock->Acquire();
        for (unsigned int i = 0; i < numPages; i++) {
 	   if (pageTable[i].valid) {
-	       frameMap->Clear(pageTable[i].physicalPage);
+	       frameMap->Clear(pageTable[i].physicalPage); // 释放当前虚页占用的物理帧，使其在 frameMap 中重新可用
 	   }
        }
        processTableLock->Release();
@@ -250,15 +250,15 @@ AddrSpace::LoadSegment(OpenFile *executable, int virtualAddr,
 void
 AddrSpace::Print()
 {
-    printf("Process %d page table:\n", pid);
-    printf("vpn\tppn\tvalid\tuse\tdirty\treadonly\n");
+    printf("Process %d page table:\n", pid); // 打印当前进程 ID
+    printf("vpn\tppn\tvalid\tuse\tdirty\treadonly\n"); // 打印表头
     for (unsigned int i = 0; i < numPages; i++) {
 	printf("%d\t%d\t%d\t%d\t%d\t%d\n",
-	       pageTable[i].virtualPage,
-	       pageTable[i].physicalPage,
-	       pageTable[i].valid,
-	       pageTable[i].use,
-	       pageTable[i].dirty,
-	       pageTable[i].readOnly);
+	       pageTable[i].virtualPage,    // 虚拟页号
+	       pageTable[i].physicalPage,   // 物理页号
+	       pageTable[i].valid,          // 有效位
+	       pageTable[i].use,            // 引用位
+	       pageTable[i].dirty,          // 脏位
+	       pageTable[i].readOnly);      // 只读位
     }
 }

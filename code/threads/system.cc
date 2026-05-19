@@ -163,10 +163,10 @@ Initialize(int argc, char **argv)
     
 #ifdef USER_PROGRAM
     machine = new Machine(debugUserProg);	// this must come first
-    frameMap = new BitMap(NumPhysPages);
-    pidMap = new BitMap(MaxProcesses);
-    processTableLock = new Lock("process table lock");
-    for (int i = 0; i < MaxProcesses; i++) {
+    frameMap = new BitMap(NumPhysPages); // 初始化物理内存帧管理位图
+    pidMap = new BitMap(MaxProcesses); // 初始化 PID 分配位图
+    processTableLock = new Lock("process table lock"); // 初始化进程表同步锁
+    for (int i = 0; i < MaxProcesses; i++) { // 初始化全局进程控制块表为 NULL
 	processTable[i] = NULL;
     }
 #endif
@@ -197,9 +197,9 @@ Cleanup()
 #endif
     
 #ifdef USER_PROGRAM
-    delete frameMap;
-    delete pidMap;
-    delete processTableLock;
+    delete frameMap; // 销毁帧管理位图
+    delete pidMap; // 销毁 PID 管理位图
+    delete processTableLock; // 销毁进程表锁
     delete machine;
 #endif
 
@@ -220,7 +220,7 @@ Cleanup()
 
 #ifdef USER_PROGRAM
 ProcessControlBlock *
-CreateProcess(int parentPid)
+CreateProcess(int parentPid) // 创建并初始化一个新的进程控制块
 {
     processTableLock->Acquire();
     int pid = pidMap->Find();
@@ -245,7 +245,7 @@ CreateProcess(int parentPid)
 }
 
 ProcessControlBlock *
-GetProcess(int pid)
+GetProcess(int pid) // 根据 PID 获取对应的进程控制块
 {
     if (pid < 0 || pid >= MaxProcesses) {
 	return NULL;
@@ -254,7 +254,7 @@ GetProcess(int pid)
 }
 
 void
-DestroyProcessRecord(int pid)
+DestroyProcessRecord(int pid) // 销毁指定 PID 的进程信息并回收资源
 {
     ProcessControlBlock *pcb = NULL;
 

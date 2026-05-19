@@ -43,7 +43,7 @@ StartProcess(char *filename)
 	printf("Unable to open file %s\n", filename);
 	return;
     }
-    pcb = CreateProcess(-1);
+    pcb = CreateProcess(-1); // 为第一个用户进程启动分配 PID 和 PCB
     if (pcb == NULL) {
 	printf("Unable to allocate pid for %s\n", filename);
 	delete executable;
@@ -60,13 +60,13 @@ StartProcess(char *filename)
     }
 
     currentThread->space = space;
-    currentThread->processId = pcb->pid;
+    currentThread->processId = pcb->pid; // 将当前内核线程绑定到该 PID
     pcb->thread = currentThread;
     pcb->space = space;
-    space->Print();
+    space->Print(); // 打印该进程初始页表映射
 
     delete executable;			// close file
-    RunUserProcess((_int) space);
+    RunUserProcess((_int) space); // 开始运行第一个用户程序
 }
 
 // Data structures needed for the console test.  Threads making

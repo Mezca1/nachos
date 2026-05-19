@@ -52,6 +52,71 @@ currentThread->space = space;
 
 ## 3. 修改模块与设计思路
 
+### (0) 实验七有关源程序及修改位置
+实验七主要围绕 Nachos 用户程序装载、多进程支持以及进程控制系统调用展开，涉及的源程序可以分为“阅读理解的原始源程序”和“本次实验实际修改的源程序”两类。
+
+需要重点阅读理解的原始源程序如下：
+- `userprog/progtest.cc`
+  作用：理解 `StartProcess()` 如何打开可执行文件、创建地址空间、初始化寄存器并进入 `machine->Run()`。
+- `userprog/addrspace.h`
+- `userprog/addrspace.cc`
+  作用：理解用户进程地址空间、页表、代码段/数据段装载和栈初始化过程。
+- `userprog/bitmap.h`
+- `userprog/bitmap.cc`
+  作用：理解位示图如何管理一组有限资源，并将其用于空闲物理帧和 pid 分配。
+- `userprog/exception.cc`
+  作用：理解用户程序通过异常入口进入内核，以及系统调用参数从寄存器传入的方式。
+- `threads/thread.h`
+- `threads/thread.cc`
+  作用：理解内核线程的数据结构、线程结束流程，以及用户进程与内核线程绑定时应保存哪些信息。
+- `threads/system.h`
+- `threads/system.cc`
+  作用：理解 Nachos 全局内核对象初始化过程，以及适合放置进程表和全局位示图的位置。
+- `test/shell.c`
+  作用：理解 `Read/Write/Exec/Join` 的组合使用方式，并据此验证实验七系统调用是否真正可用。
+
+本次实验中实际修改和新增的源程序位置如下：
+
+`code/lab7-8/` 目录：
+- `addrspace.h`
+  修改内容：增加 `pid`、`valid`、`Print()`、`LoadSegment()` 等接口。
+- `addrspace.cc`
+  修改内容：将原先固定 `virtualPage = physicalPage` 的单进程装载方式改为基于 `frameMap` 的空闲物理帧分配；实现地址空间回收与页表打印。
+- `exception.cc`
+  修改内容：实现 `Exec()`、`Join()`、`Exit()`、控制台版 `Read()` 和 `Write()`，并增加用户态/内核态缓冲区拷贝辅助函数。
+- `progtest.cc`
+  修改内容：修改 `StartProcess()`，使第一个用户进程也通过 pid 与 PCB 机制启动。
+- `bitmap.h`
+- `bitmap.cc`
+  修改内容：复制到 `lab7-8` 目录中，供本实验独立编译和引用。
+- `syscall.h`
+  修改内容：复制到 `lab7-8` 目录中，供 `test` 目录中的用户程序通过 `../lab7-8` 头文件编译。
+- `Makefile.local`
+  修改内容：将头文件搜索路径切换到 `../lab7-8`，确保编译时使用实验七目录下的实现。
+
+`code/threads/` 目录：
+- `thread.h`
+  修改内容：在线程类中加入 `processId` 字段，用于保存该内核线程关联的用户进程号。
+- `thread.cc`
+  修改内容：在线程构造函数中初始化 `processId = -1`。
+- `system.h`
+  修改内容：增加 `ProcessControlBlock` 结构、`frameMap`、`pidMap`、`processTableLock` 和 `processTable` 等全局声明。
+- `system.cc`
+  修改内容：初始化和销毁全局进程管理数据结构，并实现 `CreateProcess()`、`GetProcess()`、`DestroyProcessRecord()` 等辅助函数。
+
+`code/test/` 目录：
+- `Makefile`
+  修改内容：将头文件目录从 `../userprog` 改为 `../lab7-8`。
+- `exec.c`
+  新增内容：用于测试子进程 `Exit(7)` 是否能正确返回退出码。
+- `bar.c`
+  新增内容：用于测试父进程 `Exec()` 子进程后再 `Join()` 获取退出码的完整流程。
+
+因此，从“实验七在哪些源程序上修改”的角度看，本次实现主要改动集中在三部分：
+- `lab7-8`：实验七自己的用户程序内核模块；
+- `threads`：为多进程增加内核线程侧的 pid/PCB 支持；
+- `test`：增加验证 `Exec/Join/Exit` 的用户程序和编译入口。
+
 ### (1) 进程表与 pid 管理
 修改文件：
 - `threads/system.h`

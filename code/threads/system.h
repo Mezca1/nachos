@@ -39,6 +39,7 @@ class Semaphore;
 
 const int MaxProcesses = 64;
 
+// 进程控制块 (PCB) 结构定义
 struct ProcessControlBlock {
     bool inUse;
     int pid;
@@ -50,10 +51,10 @@ struct ProcessControlBlock {
     int exitStatus;
     bool joinConsumed;
 };
-
-extern BitMap *frameMap;
+ // 物理内存帧管理位图
+extern BitMap *frameMap; // PID 分配管理位图
 extern BitMap *pidMap;
-extern Lock *processTableLock;
+extern Lock *processTableLock; // 全局进程控制块表
 extern ProcessControlBlock *processTable[MaxProcesses];
 
 extern ProcessControlBlock *CreateProcess(int parentPid);

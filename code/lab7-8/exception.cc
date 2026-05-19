@@ -29,7 +29,7 @@
 #include "synch.h"
 
 static void
-AdvanceProgramCounter()
+AdvanceProgramCounter() // 更新 PC 指针，使其指向下一条指令，防止 syscall 重复执行
 {
     machine->WriteRegister(PrevPCReg, machine->ReadRegister(PCReg));
     machine->WriteRegister(PCReg, machine->ReadRegister(NextPCReg));
@@ -37,7 +37,7 @@ AdvanceProgramCounter()
 }
 
 static char *
-CopyUserString(int userAddr)
+CopyUserString(int userAddr) // 从用户地址空间拷贝字符串到内核
 {
     const int maxStringLength = 256;
     char *buffer = new char[maxStringLength];
@@ -58,7 +58,7 @@ CopyUserString(int userAddr)
 }
 
 static int
-CopyFromUser(int userAddr, char *buffer, int size)
+CopyFromUser(int userAddr, char *buffer, int size) // 从用户空间拷贝数据块到内核缓冲区
 {
     int value = 0;
 
@@ -72,7 +72,7 @@ CopyFromUser(int userAddr, char *buffer, int size)
 }
 
 static int
-CopyToUser(int userAddr, const char *buffer, int size)
+CopyToUser(int userAddr, const char *buffer, int size) // 将内核缓冲区数据拷贝到用户空间
 {
     for (int i = 0; i < size; i++) {
 	if (!machine->WriteMem(userAddr + i, 1, (int) ((unsigned char) buffer[i]))) {
@@ -95,7 +95,7 @@ RunForkedUserProcess(_int arg)
 }
 
 static SpaceId
-ExecSystemCall(int fileNameAddr)
+ExecSystemCall(int fileNameAddr) // Exec 系统调用实现：创建新进程并运行
 {
     char *fileName = CopyUserString(fileNameAddr);
     OpenFile *executable = fileSystem->Open(fileName);
@@ -104,7 +104,7 @@ ExecSystemCall(int fileNameAddr)
 	return -1;
     }
 
-    ProcessControlBlock *pcb = CreateProcess(currentThread->processId);
+    ProcessControlBlock *pcb = CreateProcess(currentThread->processId); // 为新进程分配 PCB 和 PID
     if (pcb == NULL) {
 	delete executable;
 	delete [] fileName;
@@ -127,12 +127,12 @@ ExecSystemCall(int fileNameAddr)
     pcb->thread = thread;
     pcb->space = space;
     space->Print();
-    thread->Fork(RunForkedUserProcess, (_int) space);
+    thread->Fork(RunForkedUserProcess, (_int) space); // 创建新线程并在其中运行用户程序
     return pcb->pid;
 }
 
 static int
-JoinSystemCall(SpaceId pid)
+JoinSystemCall(SpaceId pid) // Join 系统调用实现：等待子进程结束
 {
     if (pid < 0 || pid >= MaxProcesses || pid == currentThread->processId) {
 	return -1;
@@ -151,7 +151,7 @@ JoinSystemCall(SpaceId pid)
     processTableLock->Release();
 
     if (!alreadyExited) {
-	pcb->joinSemaphore->P();
+	pcb->joinSemaphore->P(); // 阻塞当前进程直到子进程退出
     }
 
     int status = pcb->exitStatus;
@@ -160,7 +160,7 @@ JoinSystemCall(SpaceId pid)
 }
 
 static void
-ExitSystemCall(int status)
+ExitSystemCall(int status) // Exit 系统调用实现：结束当前进程并释放资源
 {
     int pid = currentThread->processId;
     bool destroyNow = FALSE;
@@ -185,7 +185,7 @@ ExitSystemCall(int status)
     currentThread->space = NULL;
 
     if (pcb != NULL) {
-	pcb->joinSemaphore->V();
+	pcb->joinSemaphore->V(); // 唤醒正在 Join 自己的父进程
 	if (destroyNow) {
 	    DestroyProcessRecord(pid);
 	}
@@ -195,7 +195,7 @@ ExitSystemCall(int status)
 }
 
 static int
-ReadSystemCall(int bufferAddr, int size, OpenFileId id)
+ReadSystemCall(int bufferAddr, int size, OpenFileId id) // Read 系统调用实现：支持控制台输入
 {
     if (size < 0) {
 	return -1;
@@ -228,7 +228,7 @@ ReadSystemCall(int bufferAddr, int size, OpenFileId id)
 }
 
 static void
-WriteSystemCall(int bufferAddr, int size, OpenFileId id)
+WriteSystemCall(int bufferAddr, int size, OpenFileId id) // Write 系统调用实现：支持控制台输出
 {
     if (size <= 0) {
 	return;
